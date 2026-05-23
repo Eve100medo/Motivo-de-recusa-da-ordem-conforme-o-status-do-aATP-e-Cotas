@@ -1,0 +1,123 @@
+FUNCTION /ache/sdf_motivo_recusa.
+*"----------------------------------------------------------------------
+*"*"Interface local:
+*"  IMPORTING
+*"     REFERENCE(I_VBELN) TYPE  VBAP-VBELN
+*"     REFERENCE(I_POSNR) TYPE  VBAP-POSNR
+*"     REFERENCE(I_MATNR) TYPE  VBAP-MATNR
+*"     REFERENCE(I_KWMENG) TYPE  VBAP-KWMENG
+*"     REFERENCE(I_POSNR_TP) TYPE  VBAP-POSNR
+*"     REFERENCE(I_SUBUN) TYPE  TVM1-MVGR1
+*"     REFERENCE(I_PSTYV) TYPE  VBAP-PSTYV
+*"     REFERENCE(I_ORDERQUANUNIT) TYPE
+*"        I_PRODUCTUNITSOFMEASURE-ALTERNATIVEUNIT
+*"  EXPORTING
+*"     REFERENCE(E_SUBRC) TYPE  SY-SUBRC
+*"     REFERENCE(E_POSNR_MAX) TYPE  POSNR
+*"     REFERENCE(E_TABIX) TYPE  SY-TABIX
+*"     REFERENCE(E_PRODUCTUNIT) TYPE  /ACHE/SDS001
+*"     REFERENCE(E_QUANTITYNUMERATOR) TYPE
+*"        I_PRODUCTUNITSOFMEASURE-QUANTITYNUMERATOR
+*"     REFERENCE(E_QUANTITY) TYPE  /ACHE/SDCDS_0105-P_ORDERQUAN
+*"----------------------------------------------------------------------
+
+  CONSTANTS:
+    lc_name            TYPE /ache/hardcode-name VALUE '/ACHE/070301_AUART_FRAC_TIPODO',
+    lc_alternativeunit TYPE i_productunitsofmeasure-alternativeunit VALUE 'CXE'.
+
+  DATA :
+    lr_itemcategory TYPE RANGE OF tds_bd_sls_item-salesdocumentitemcategory,
+    ls_itemcategory LIKE LINE OF lr_itemcategory,
+    lv_posnr_max    TYPE  posnr.
+
+  CLEAR: e_subrc, e_posnr_max, e_tabix, e_productunit, e_quantitynumerator.
+  e_subrc = '4'.
+
+*  SELECT SINGLE quantitynumerator
+*    FROM i_productunitsofmeasure WITH PRIVILEGED ACCESS
+*     WHERE product  = @i_matnr
+*      AND alternativeunit = 'CXE'
+*      INTO @DATA(lv_quantitynumerator).
+
+
+  SELECT  *
+  FROM   /ache/sdcds_0105
+  WHERE p_doc = @i_vbeln
+  INTO TABLE @DATA(lt_sdcds_0105).
+
+  IF sy-subrc <> 0.
+    e_subrc = sy-subrc .
+    EXIT.
+  ELSE.
+
+    LOOP AT lt_sdcds_0105 ASSIGNING FIELD-SYMBOL(<fs_sdcds_0105>).
+
+      e_quantitynumerator = <fs_sdcds_0105>-p_quannum.
+      e_quantity =  <fs_sdcds_0105>-P_Quarem.
+
+
+    ENDLOOP.
+
+  ENDIF.
+
+
+
+  SELECT  *
+  FROM  i_salesdocumentitem
+  WHERE salesdocument = @i_vbeln
+  INTO TABLE @DATA(lt_salesdocumentitem).
+
+  SORT lt_sdcds_0105 BY p_doc.
+  DELETE ADJACENT DUPLICATES FROM lt_sdcds_0105 COMPARING ALL FIELDS.
+
+  SELECT MAX( posnr )
+    FROM vbap
+    WHERE vbeln = @i_vbeln INTO @e_posnr_max.
+  IF sy-subrc = 0.
+    e_subrc = sy-subrc .
+    IF i_posnr_tp > e_posnr_max.
+      e_posnr_max = i_posnr_tp + 10.
+    ELSE.
+
+      e_subrc = sy-subrc .
+      e_posnr_max = e_posnr_max + 10.
+      IF i_posnr = e_posnr_max.
+        e_posnr_max = e_posnr_max + 10.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+*
+  SELECT COUNT( * )
+    FROM vbap
+    WHERE vbeln = @i_vbeln
+    INTO @e_tabix.
+  IF sy-subrc = 0.
+    e_subrc = sy-subrc .
+    e_tabix = e_tabix + 1.
+  ENDIF.
+
+
+  SELECT SINGLE
+    product, alternativeunit, quantitynumerator, quantitydenominator,
+    materialvolume, volumeunit, grossweight, weightunit, globaltradeitemnumber,
+    globaltradeitemnumbercategory, isactiveentity, baseunit
+    FROM i_productunitsofmeasure WITH PRIVILEGED ACCESS
+    WHERE product = @i_matnr
+*        AND alternativeunit = @lc_alternativeunit "'CXE'
+      AND isactiveentity = @abap_true
+      INTO @DATA(ls_productunit).
+  IF sy-subrc = 0.
+    IF i_kwmeng > ls_productunit-quantitynumerator.
+      MOVE-CORRESPONDING ls_productunit TO e_productunit.
+      e_subrc = sy-subrc.
+    ELSE.
+*        e_subrc = sy-subrc.
+      e_subrc = '4'.
+      EXIT.
+    ENDIF.
+*    ELSE.
+*      e_subrc = sy-subrc.
+*      EXIT.
+  ENDIF.
+*  ENDIF.
+ENDFUNCTION.

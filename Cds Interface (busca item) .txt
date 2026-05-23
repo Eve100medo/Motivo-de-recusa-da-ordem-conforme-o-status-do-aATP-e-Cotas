@@ -1,0 +1,42 @@
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'CDS interface I_PRODALLOCQTYASSIGNMENTDE'
+@Metadata.ignorePropagatedAnnotations: true
+define root view entity /ACHE/SDCDS_0105
+  as select from    I_ProdAllocQtyAssignmentDEX as _ProAl
+    inner join      I_SalesDocumentItem         as _SalDo on _ProAl.ProdAllocAssignedOrder = _SalDo.SalesDocument 
+  association [1..1] to R_RevProdAllocChkReqTP as _ATP on $projection.P_ProItem = _ATP.ProdAllocChkProcdOrderItem
+
+
+{
+  key  _ProAl.ProdAllocAssignedOrderItem    as P_ProItem,
+  key  _SalDo.SalesDocumentItem             as P_Item,
+  key  _SalDo.SalesDocument                 as P_Doc,
+       @Semantics.quantity.unitOfMeasure: 'P_Quantunit'
+       _SalDo.ConfdDelivQtyInOrderQtyUnit   as P_QuantConf,
+       @Semantics.quantity.unitOfMeasure: 'P_Quantunit'
+       _SalDo.OrderQuantity                 as P_OrderQuan,
+       _SalDo.OrderQuantityUnit             as P_OrderQuanUnit,
+       _SalDo.OrderToBaseQuantityNmrtr as P_Quannum,
+       @Semantics.quantity.unitOfMeasure: 'P_Quantunit'
+       _SalDo.CommittedDelivQtyInOrdQtyUnit as P_Quarem,
+       _SalDo.SalesDocumentItemCategory as P_Tipodoc,
+       _SalDo.SalesOrganization as P_Orgsales,
+       _SalDo.DistributionChannel as P_Distri,
+       _SalDo.Division as P_Division,
+       _SalDo.SoldToParty as P_Kunnr,
+       _ProAl.ProdAllocPeriodEndUTCDateTime as P_Periodo,
+       _SalDo.SDProcessStatus               as P_Status,
+       _SalDo.Plant                         as P_Centro,
+       _SalDo.Material                      as P_Material,
+              _SalDo.SalesDocumentRjcnReason as P_Motivo,
+       @Semantics.quantity.unitOfMeasure: 'P_Quantunit'
+       _ATP.ProdAllocRequestedQuantity      as P_Quan,
+       _ATP.ProdAllocRequestedQuantityUnit  as P_Quantunit,
+       _ATP.ProdAllocATPStatus              as P_Statusdesc,
+       _ATP
+
+}
+where
+     _SalDo.SDProcessStatus = 'A'
+  or _SalDo.SDProcessStatus = 'B' //and $session.system_language  = 'PT'

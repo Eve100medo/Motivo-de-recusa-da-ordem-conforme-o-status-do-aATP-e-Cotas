@@ -1,0 +1,636 @@
+  METHOD if_sd_sls_modify_item~modify_fields.
+*
+    DATA:
+      lc_dynnr_4001 TYPE syst-dynnr VALUE '4001',
+      lc_dynnr_0010 TYPE syst-dynnr VALUE '0010'.
+
+    IF sy-dynnr = lc_dynnr_4001
+    OR sy-dynnr = lc_dynnr_0010.
+      TYPES:
+        BEGIN OF ty_vbep_check,
+          vbeln TYPE vbep-vbeln,
+          posnr TYPE vbep-posnr,
+          etenr TYPE vbep-etenr,
+          ettyp TYPE vbep-ettyp,
+          lfrel TYPE vbep-lfrel,
+          wmeng TYPE vbep-wmeng,
+          bmeng TYPE vbep-bmeng,
+          vrkme TYPE vbep-vrkme,
+          lmeng TYPE vbep-lmeng,
+        END OF ty_vbep_check.
+
+      DATA:
+        lv_subrc             TYPE  sy-subrc,
+        lt_sds001            TYPE TABLE OF  /ache/sds001,
+        lt_ivbap             TYPE TABLE OF  /ache/sds002,
+        lv_posnr_tp          TYPE  posnr,
+        lv_pstyv             TYPE vbap-pstyv,
+        lv_posnr_max         TYPE  posnr,
+        lv_tabix             TYPE  sy-tabix,
+        lv_tabix_vbep        TYPE  sy-tabix,
+        ls_productunit       TYPE  /ache/sds001,
+        ls_xvbap_n_line      TYPE vbapvb,
+        ls_xvbep_n_line      TYPE vbepvb,
+        ls_xvbap_n_line_2    TYPE vbapvb,
+        ls_xvbep_n_line_2    TYPE vbepvb,
+        ls_ivbap_n_line      TYPE /ache/sdt002,
+        ls_ivbep_n_line      TYPE bezivbep,
+        ls_xkomv_n_line      TYPE komv,
+        lt_komv_dl           TYPE tt_komv,
+        lt_komv_dl_2         TYPE tt_komv,
+        lt_komv_tp           TYPE tt_komv,
+        lt_komv_tp_2         TYPE tt_komv,
+        ls_komv              TYPE komv,
+        ls_xkomv_tp          TYPE TABLE OF tt_komv,
+        lt_vbap              TYPE TABLE OF vbap,
+        ls_xvbup             TYPE vbupvb,
+        lt_xvbup             TYPE TABLE OF vbupvb,
+        lt_xvbup_del         TYPE TABLE OF vbup,
+        lt_dell_check        TYPE TABLE OF ty_vbep_check,
+        lt_vbep_check        TYPE TABLE OF ty_vbep_check,
+        ls_vbep_check        TYPE ty_vbep_check,
+        lv_netwr             TYPE netwr,
+        lv_netpr             TYPE netpr,
+        lv_netwr_2           TYPE netwr,
+        lv_netpr_2           TYPE netpr,
+        lv_check_va01        TYPE c,
+        lv_quantitynumerator TYPE i_productunitsofmeasure-quantitynumerator,
+        lt_sdcds_0105s       TYPE TABLE OF /ache/sdcds_0105,
+        lv_quantity          TYPE  /ache/sdcds_0105-p_quarem,
+        lv_orderquan         TYPE /ache/sdcds_0105-p_quarem,
+        lv_orderquantity     TYPE  tds_bd_sls_item-orderquantity,
+        lv_check_motrecusa.
+
+      CONSTANTS:
+        lc_kschl    TYPE komv-kschl VALUE 'PR00',
+        lc_updkz_u  TYPE vbapvb-updkz VALUE 'U',
+        lc_updkz_i  TYPE vbapvb-updkz VALUE 'I',
+        lc_updkz_d  TYPE vbapvb-updkz VALUE 'D',
+        lc_abgru_01 TYPE vbapvb-abgru VALUE '01',
+        lc_abgru    TYPE vbapvb-abgru VALUE '03',
+        lc_selkz    TYPE /ache/sds002-selkz VALUE ''.
+
+      FIELD-SYMBOLS:
+        <fs_yvbap>        TYPE /ache/ifsd_block_sale_order=>tt_xvbap,
+        <fs_xvbap>        TYPE /ache/ifsd_block_sale_order=>tt_xvbap,
+        <fs_xvbap_tp>     TYPE /ache/ifsd_block_sale_order=>tt_xvbap,
+        <fs_xvbep>        TYPE tt_vbepvb,
+        <fs_yvbep>        TYPE tt_vbepvb,
+        <fs_ivbap>        TYPE /ache/sdt002,
+        <fs_ivbep>        TYPE fsh_bezivbep,
+        <fs_vbap>         TYPE vbap,
+        <fs_vbep>         TYPE vbep,
+        <fs_xvbup>        TYPE va_vbupvb_t,
+        <fs_yvbup>        TYPE va_vbupvb_t,
+        <fs_komv45a>      TYPE ANY TABLE,
+        <fs_komv45b>      TYPE tt_komv,
+        <fs_komv69a>      TYPE ANY TABLE,
+        <fs_komv69a_t>    TYPE ANY TABLE,
+        <fs_komv69a_x>    TYPE ANY TABLE,
+        <fs_komv69a_i>    TYPE ANY TABLE,
+        <fs_komv69a_tp>   TYPE tt_komv,
+        <fs_komv45as>     TYPE komv,
+        <fs_komv45bs>     TYPE komv,
+        <fs_komv69as>     TYPE komv,
+        <fs_yvbap_2>      TYPE /ache/ifsd_block_sale_order=>tt_xvbap,
+        <fs_xvbap_2>      TYPE /ache/ifsd_block_sale_order=>tt_xvbap,
+        <fs_xvbap_tp_2>   TYPE /ache/ifsd_block_sale_order=>tt_xvbap,
+        <fs_xvbep_2>      TYPE tt_vbepvb,
+        <fs_yvbep_2>      TYPE tt_vbepvb,
+        <fs_ivbap_2>      TYPE /ache/sdt002,
+        <fs_ivbep_2>      TYPE fsh_bezivbep,
+        <fs_vbap_2>       TYPE vbap,
+        <fs_vbep_2>       TYPE vbep,
+        <fs_xvbup_2>      TYPE va_vbupvb_t,
+        <fs_yvbup_2>      TYPE va_vbupvb_t,
+        <fs_komv45a_2>    TYPE ANY TABLE,
+        <fs_komv45b_2>    TYPE tt_komv,
+        <fs_komv69a_2>    TYPE ANY TABLE,
+        <fs_komv69a_t_2>  TYPE ANY TABLE,
+        <fs_komv69a_x_2>  TYPE ANY TABLE,
+        <fs_komv69a_i_2>  TYPE ANY TABLE,
+        <fs_komv69a_tp_2> TYPE tt_komv,
+        <fs_komv45as_2>   TYPE komv,
+        <fs_komv45bs_2>   TYPE komv,
+        <fs_komv69as_2>   TYPE komv.
+
+      CLEAR: lv_subrc, lt_sds001, lv_posnr_max, lv_tabix, ls_productunit,lv_check_motrecusa .
+
+      ASSIGN ('(SAPMV45A)XVBAP[]') TO <fs_xvbap_tp>.
+      lt_vbap[] = <fs_xvbap_tp>.
+      SORT lt_vbap BY posnr DESCENDING.
+      READ TABLE lt_vbap ASSIGNING FIELD-SYMBOL(<fs_xvbap_tp_line>) INDEX 1.
+      IF sy-subrc = 0.
+        lv_posnr_tp = <fs_xvbap_tp_line>-posnr.
+        lv_pstyv = lv_pstyv = <fs_xvbap_tp_line>-pstyv.
+      ELSE.
+        lv_posnr_tp = salesdocumentitem-salesdocumentitem.
+        lv_pstyv = lv_pstyv = salesdocumentitem-salesdocumentitemcategory  .
+      ENDIF.
+      BREAK 3sbdouglas.
+      CALL FUNCTION '/ACHE/SDF_MOTIVO_RECUSA'
+        EXPORTING
+          i_vbeln             = salesdocumentitem-salesdocument
+          i_posnr             = salesdocumentitem-salesdocumentitem
+          i_matnr             = salesdocumentitem-material
+          i_kwmeng            = salesdocumentitem-orderquantity
+          i_posnr_tp          = lv_posnr_tp
+          i_subun             = salesdocumentitem-additionalmaterialgroup1
+          i_pstyv             = lv_pstyv
+          i_orderquanunit     = salesdocumentitem-orderquantityunit
+        IMPORTING
+          e_subrc             = lv_subrc
+          e_posnr_max         = lv_posnr_max
+          e_tabix             = lv_tabix
+          e_productunit       = ls_productunit
+          e_quantitynumerator = lv_quantitynumerator
+          e_quantity          = lv_quantity.
+
+      DESCRIBE TABLE <fs_xvbap_tp> LINES lv_tabix.
+      lv_tabix = lv_tabix + 1.
+
+      SELECT SINGLE *
+         FROM /ache/sdcds_0105
+         WHERE p_doc = @salesdocumentitem-salesdocument
+          AND p_item = @salesdocumentitem-salesdocumentitem
+         INTO  @DATA(ls_sdcds_0105).
+
+      IF sy-subrc      = 0.
+
+        ls_productunit-remainder = salesdocumentitem-orderquantity - ls_sdcds_0105-p_quantconf.
+        DESCRIBE TABLE <fs_xvbap_tp> LINES lv_tabix.
+        lv_tabix = lv_tabix + 1.
+
+        ASSIGN ('(SAPMV45A)VBAP')    TO <fs_vbap_2> .
+        ASSIGN ('(SAPMV45A)XVBAP[]') TO <fs_xvbap_2> .
+        ASSIGN ('(SAPMV45A)YVBAP[]') TO <fs_yvbap_2> .
+        ASSIGN ('(SAPMV45A)XVBEP[]') TO <fs_xvbep_2> .
+        ASSIGN ('(SAPMV45A)YVBEP[]') TO <fs_yvbep_2> .
+        ASSIGN ('(SAPMV45A)IVBAP[]') TO <fs_ivbap_2> .
+        ASSIGN ('(SAPMV45A)IVBEP[]') TO <fs_ivbep_2> .
+        ASSIGN ('(SAPMV45A)XKOMV[]') TO <fs_komv45a_2>  .
+        ASSIGN ('(SAPLV69A)KOMV[]')  TO <fs_komv69a_x_2> .
+        ASSIGN ('(SAPLV69A)XKOMV[]') TO <fs_komv69a_x_2> .
+        ASSIGN ('(SAPLV69A)KOMV[]')  TO <fs_komv69a_2> .
+        ASSIGN ('(SAPMV45A)XVBUP[]') TO <fs_xvbup_2> .
+        ASSIGN ('(SAPMV45A)YVBUP[]') TO <fs_yvbup_2> .
+        "
+        IF <fs_xvbap_2> IS ASSIGNED.
+
+          CLEAR: ls_xvbap_n_line_2, ls_xvbep_n_line_2.
+          SORT <fs_xvbap_2> BY vbeln posnr.
+          READ TABLE <fs_xvbap_2> ASSIGNING FIELD-SYMBOL(<fs_xvbap_line_2>)
+          WITH KEY vbeln = salesdocumentitem-salesdocument
+                   posnr = salesdocumentitem-salesdocumentitem BINARY SEARCH.
+          IF sy-subrc = 0.
+
+            SORT <fs_yvbap_2> BY vbeln posnr.
+            READ TABLE <fs_yvbap_2> ASSIGNING FIELD-SYMBOL(<fs_yvbap_line_2>)
+            WITH KEY vbeln = salesdocumentitem-salesdocument
+                     posnr = salesdocumentitem-salesdocumentitem.
+            IF sy-subrc <> 0.
+              APPEND INITIAL LINE TO <fs_yvbap_2> ASSIGNING <fs_yvbap_line_2>.
+              MOVE-CORRESPONDING <fs_xvbap_line_2> TO <fs_yvbap_line_2>.
+            ENDIF.
+
+            lv_orderquantity = salesdocumentitem-orderquantity.
+            lv_orderquan  =   ls_sdcds_0105-p_quantconf  .
+            IF lv_orderquantity  >  ls_sdcds_0105-p_quantconf. ."lv_orderquan. .
+
+              IF sy-dynnr = lc_dynnr_0010.
+                EXIT.
+              ENDIF.
+
+              lv_check_motrecusa = 'X'.
+              lt_komv_dl_2[] = lt_komv_tp_2[] = <fs_komv45a_2>.
+              DELETE lt_komv_dl_2 WHERE kschl  <> lc_kschl.
+
+              IF sy-subrc = 0.
+                READ TABLE lt_komv_tp_2 ASSIGNING FIELD-SYMBOL(<fs_xkomv_dl_2>) "INDEX 1.
+                WITH KEY kschl = lc_kschl
+                         kposn = salesdocumentitem-salesdocumentitem.
+                IF sy-subrc = 0.
+
+                  MOVE-CORRESPONDING <fs_xkomv_dl_2> TO ls_komv.
+                  IF <fs_xkomv_dl_2>-kawrt IS NOT INITIAL.
+                    <fs_xkomv_dl_2>-kawrt = ( <fs_xkomv_dl_2>-kawrt / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+                    ls_komv-kawrt = ( ls_komv-kawrt / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                  ENDIF.
+                  IF <fs_xkomv_dl_2>-kwert IS NOT INITIAL.
+                    <fs_xkomv_dl_2>-kwert  = ( <fs_xkomv_dl_2>-kawrt / salesdocumentitem-orderquantity ) *  ls_sdcds_0105-p_quantconf.
+                    ls_komv-kwert  = ( ls_komv-kawrt / salesdocumentitem-orderquantity ) *  ls_productunit-remainder.
+                    ls_komv-kposn = lv_posnr_max.
+*                  ls_komv-kschl  = 'RB00'.
+                    ls_komv-kschl  = lc_kschl.
+                  ENDIF.
+
+                  LOOP AT lt_komv_tp_2 ASSIGNING FIELD-SYMBOL(<fs_komv_tp_2>).
+                    IF <fs_komv_tp_2>-kschl = lc_kschl
+                           AND <fs_komv_tp_2>-kposn = salesdocumentitem-salesdocumentitem.
+                      APPEND ls_komv TO lt_komv_tp_2.
+                      EXIT.
+                    ENDIF.
+                  ENDLOOP.
+
+                  <fs_komv45a_2> = lt_komv_tp_2[].
+
+                ELSE.
+
+                  READ TABLE lt_komv_tp_2 ASSIGNING <fs_xkomv_dl_2> "INDEX 1.
+                  WITH KEY kschl = 'ZPRF'
+                           kposn = salesdocumentitem-salesdocumentitem.
+                  IF sy-subrc = 0.
+
+                    MOVE-CORRESPONDING <fs_xkomv_dl_2> TO ls_komv.
+                    IF <fs_xkomv_dl_2>-kawrt IS NOT INITIAL.
+                      <fs_xkomv_dl_2>-kawrt = ( <fs_xkomv_dl_2>-kawrt / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+                      ls_komv-kawrt = ( ls_komv-kawrt / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                    ENDIF.
+                    IF <fs_xkomv_dl_2>-kwert IS NOT INITIAL.
+                      <fs_xkomv_dl_2>-kwert  = ( <fs_xkomv_dl_2>-kawrt / salesdocumentitem-orderquantity ) *  ls_sdcds_0105-p_quantconf.
+                      ls_komv-kwert  = ( ls_komv-kawrt / salesdocumentitem-orderquantity ) *  ls_productunit-remainder.
+                      ls_komv-kposn = lv_posnr_max.
+*                  ls_komv-kschl  = 'RB00'.
+                      ls_komv-kschl  = 'ZPRF'.
+                    ENDIF.
+
+                    LOOP AT lt_komv_tp_2 ASSIGNING <fs_komv_tp_2>.
+                      IF <fs_komv_tp_2>-kschl = 'ZPRF'
+                             AND <fs_komv_tp_2>-kposn = salesdocumentitem-salesdocumentitem.
+                        APPEND ls_komv TO lt_komv_tp_2.
+                        EXIT.
+                      ENDIF.
+                    ENDLOOP.
+
+                    <fs_komv45a_2> = lt_komv_tp_2[].
+
+                  ENDIF.
+                ENDIF.
+              ENDIF.
+
+              MOVE-CORRESPONDING <fs_xvbap_line_2> TO ls_xvbap_n_line_2.
+              lv_netwr_2 = <fs_xvbap_line_2>-netwr.
+              lv_netpr_2 = <fs_xvbap_line_2>-netpr.
+
+              ls_xvbap_n_line_2-posnr   = lv_posnr_max.
+              IF <fs_xvbap_line_2>-kwmeng IS NOT INITIAL.
+                <fs_xvbap_line_2>-kwmeng   = ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-abgru   = space.
+                <fs_xvbap_line_2>-updkz   = lc_updkz_u.
+                <fs_xvbap_line_2>-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf .
+
+                ls_xvbap_n_line_2-kwmeng  = ls_productunit-remainder.
+                ls_xvbap_n_line_2-abgru   = lc_abgru_01.
+                ls_xvbap_n_line_2-updkz   = lc_updkz_i.
+                ls_xvbap_n_line_2-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                ls_xvbap_n_line_2-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+              ENDIF.
+
+              IF <fs_xvbap_line_2>-lsmeng IS NOT INITIAL.
+                <fs_xvbap_line_2>-lsmeng  = ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-abgru   = space.
+                <fs_xvbap_line_2>-updkz   = lc_updkz_u.
+                <fs_xvbap_line_2>-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *  ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+
+                ls_xvbap_n_line_2-lsmeng  = ls_productunit-remainder.
+                ls_xvbap_n_line_2-abgru   = lc_abgru_01.
+                ls_xvbap_n_line_2-updkz   = lc_updkz_i.
+                ls_xvbap_n_line_2-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                ls_xvbap_n_line_2-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+              ENDIF.
+
+              IF <fs_xvbap_line_2>-kbmeng IS NOT INITIAL.
+                <fs_xvbap_line_2>-kbmeng  = ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-abgru   = space.
+                <fs_xvbap_line_2>-updkz   = lc_updkz_u.
+                <fs_xvbap_line_2>-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+
+                ls_xvbap_n_line_2-kbmeng  = ls_productunit-remainder.
+                ls_xvbap_n_line_2-abgru   = lc_abgru_01.
+                ls_xvbap_n_line_2-updkz   = lc_updkz_i.
+                ls_xvbap_n_line_2-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                ls_xvbap_n_line_2-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+              ENDIF.
+
+              IF <fs_xvbap_line_2>-klmeng IS NOT INITIAL.
+                <fs_xvbap_line_2>-klmeng  = ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-abgru   = space.
+                <fs_xvbap_line_2>-updkz   = lc_updkz_u.
+                <fs_xvbap_line_2>-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *     ls_sdcds_0105-p_quantconf.
+
+                ls_xvbap_n_line_2-klmeng  = ls_productunit-remainder.
+                ls_xvbap_n_line_2-abgru   = lc_abgru_01.
+                ls_xvbap_n_line_2-updkz   = lc_updkz_i.
+                ls_xvbap_n_line_2-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                ls_xvbap_n_line_2-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+              ENDIF.
+
+              IF <fs_xvbap_line_2>-zmeng IS NOT INITIAL.
+
+                <fs_xvbap_line_2>-zmeng  = ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-abgru   = space.
+                <fs_xvbap_line_2>-updkz   = lc_updkz_u.
+                <fs_xvbap_line_2>-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_sdcds_0105-p_quantconf.
+                <fs_xvbap_line_2>-netpr   = ( lv_netpr_2 / salesdocumentitem-orderquantity ) *    ls_sdcds_0105-p_quantconf.
+
+                ls_xvbap_n_line_2-zmeng  = ls_productunit-remainder.
+                ls_xvbap_n_line_2-abgru   = space.
+                ls_xvbap_n_line_2-updkz   = lc_updkz_i.
+                ls_xvbap_n_line_2-netwr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+                ls_xvbap_n_line_2-netpr   = ( lv_netwr_2 / salesdocumentitem-orderquantity ) *   ls_productunit-remainder.
+
+              ENDIF.
+
+              MOVE-CORRESPONDING <fs_xvbap_line_2> TO <fs_vbap_2>.
+              MOVE-CORRESPONDING <fs_xvbap_line_2> TO <fs_yvbap_line_2>.
+
+              SORT <fs_xvbap_2> BY vbeln posnr.
+              APPEND INITIAL LINE TO <fs_xvbap_2> ASSIGNING FIELD-SYMBOL(<fs_xvbap_add_2>).
+              <fs_xvbap_add_2> = ls_xvbap_n_line_2.
+
+              APPEND INITIAL LINE TO <fs_yvbap_2> ASSIGNING FIELD-SYMBOL(<fs_yvbap_add_2>).
+              <fs_yvbap_add_2> = ls_xvbap_n_line_2.
+
+              SORT <fs_xvbap_2> BY vbeln posnr.
+
+              IF <fs_ivbap_2> IS ASSIGNED.
+                SORT <fs_ivbap_2> BY posnr.
+                READ TABLE <fs_ivbap_2> ASSIGNING FIELD-SYMBOL(<fs_ivbap_line_2>)
+                  WITH KEY posnr = salesdocumentitem-salesdocumentitem.
+                IF sy-subrc = 0.
+                  APPEND INITIAL LINE TO <fs_ivbap_2> ASSIGNING FIELD-SYMBOL(<fs_ivbap_add_2>).
+                  MOVE-CORRESPONDING <fs_ivbap_line_2> TO <fs_ivbap_add_2>.
+                  <fs_ivbap_add_2>-posnr = lv_posnr_max.
+                  <fs_ivbap_add_2>-tabix = lv_tabix.
+                  <fs_ivbap_add_2>-selkz = lc_selkz.
+                ENDIF.
+              ENDIF.
+
+              IF <fs_xvbup_2> IS ASSIGNED.
+
+                SORT <fs_xvbup_2> BY vbeln posnr.
+                READ TABLE <fs_xvbup_2> ASSIGNING FIELD-SYMBOL(<fs_xvbup_line_2>)
+              WITH KEY vbeln = salesdocumentitem-salesdocument
+                posnr = salesdocumentitem-salesdocumentitem BINARY SEARCH.
+                IF sy-subrc = 0.
+
+                  APPEND INITIAL LINE TO <fs_xvbup_2> ASSIGNING FIELD-SYMBOL(<fs_xvbup_add_2>).
+                  MOVE-CORRESPONDING <fs_xvbup_line_2> TO <fs_xvbup_add_2>.
+                  <fs_xvbup_add_2>-posnr = lv_posnr_max.
+                  <fs_xvbup_add_2>-updkz   = lc_updkz_i.
+
+                  LOOP AT <fs_xvbap_2> ASSIGNING FIELD-SYMBOL(<fs_xvbap_dl_2>)
+                    WHERE updkz = lc_updkz_d .
+
+                    READ TABLE <fs_xvbup_2> ASSIGNING FIELD-SYMBOL(<fs_xvbup_chk_2>)
+                    WITH KEY posnr = <fs_xvbap_dl_2>-posnr.
+                    IF sy-subrc <> 0.
+                      MOVE-CORRESPONDING <fs_xvbup_line_2> TO  ls_xvbup.
+                      ls_xvbup-posnr = <fs_xvbap_dl_2>-posnr.
+                      ls_xvbup-updkz   = lc_updkz_d .
+                      APPEND ls_xvbup TO <fs_xvbup_2>.
+                    ENDIF.
+
+                  ENDLOOP.
+
+                ENDIF.
+
+              ENDIF.
+
+              IF <fs_xvbep_2> IS ASSIGNED.
+
+                SORT:
+                 <fs_ivbep_2> BY posnr etenr edatu,
+                 <fs_xvbep_2> BY posnr etenr edatu.
+
+                SELECT vbeln, posnr, etenr, ettyp, lfrel, wmeng, bmeng, vrkme, lmeng
+                  FROM vbep INTO TABLE @lt_vbep_check
+                  WHERE vbeln = @salesdocumentitem-salesdocument
+                    AND posnr = @salesdocumentitem-salesdocumentitem.
+
+                IF sy-subrc <> 0.
+                  CLEAR lt_vbep_check.
+                ENDIF.
+
+                LOOP AT <fs_ivbep_2> ASSIGNING FIELD-SYMBOL(<fs_ivbep_line_2>)
+                     WHERE posnr = salesdocumentitem-salesdocumentitem.
+
+                  READ TABLE <fs_xvbep_2> ASSIGNING FIELD-SYMBOL(<fs_xvbep_line_2>) WITH KEY
+                                       vbeln = salesdocumentitem-salesdocument
+                                       posnr = salesdocumentitem-salesdocumentitem
+                                       etenr = <fs_ivbep_line_2>-etenr
+                                       edatu = <fs_ivbep_line_2>-edatu.
+
+                  READ TABLE lt_vbep_check INTO ls_vbep_check
+                  WITH KEY vbeln = salesdocumentitem-salesdocument
+                           posnr = salesdocumentitem-salesdocumentitem
+                           etenr = <fs_ivbep_line_2>-etenr.
+                  IF sy-subrc <> 0.
+                    CLEAR ls_vbep_check.
+                  ENDIF.
+
+                  <fs_ivbep_line_2>-tabix = sy-tabix.
+                  MOVE-CORRESPONDING <fs_ivbep_line_2> TO ls_ivbep_n_line.
+                  ls_ivbep_n_line-posnr  = lv_posnr_max.
+
+                  MOVE-CORRESPONDING <fs_xvbep_line_2> TO ls_xvbep_n_line_2.
+                  ls_xvbep_n_line_2-posnr  = lv_posnr_max.
+
+                  IF <fs_xvbep_line_2>-bmeng IS NOT INITIAL.
+                    <fs_xvbep_line_2>-bmeng  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_productunit-send_quantity * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-bmeng  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz  = lc_updkz_i.
+
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-wmeng IS NOT INITIAL.
+                    <fs_xvbep_line_2>-wmeng  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_productunit-send_quantity * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-wmeng  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz  = lc_updkz_i.
+
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-cmeng  IS NOT INITIAL.
+                    <fs_xvbep_line_2>-cmeng  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_productunit-send_quantity * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-cmeng  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz  = lc_updkz_i.
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-ordqty_su  IS NOT INITIAL.
+                    <fs_xvbep_line_2>-ordqty_su  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_sdcds_0105-p_quantconf * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-ordqty_su  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu  = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz      = lc_updkz_i.
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-rrqqty_bu  IS NOT INITIAL.
+                    <fs_xvbep_line_2>-rrqqty_bu  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_sdcds_0105-p_quantconf * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+                    ls_xvbep_n_line_2-rrqqty_bu  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz      = lc_updkz_i.
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-natmng IS NOT INITIAL.
+                    <fs_xvbep_line_2>-natmng  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_sdcds_0105-p_quantconf * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-natmng  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz      = lc_updkz_i.
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-cmgalt IS NOT INITIAL.
+                    <fs_xvbep_line_2>-cmgalt  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_sdcds_0105-p_quantconf * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i..
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-cmgalt    = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz     = lc_updkz_i.
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-bmeng IS NOT INITIAL.
+                    <fs_xvbep_line_2>-bmeng  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_sdcds_0105-p_quantconf * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-bmeng  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz  = lc_updkz_i.
+                  ENDIF.
+
+                  IF <fs_xvbep_line_2>-lmeng IS NOT INITIAL.
+                    <fs_xvbep_line_2>-lmeng  = ls_sdcds_0105-p_quantconf.
+                    <fs_xvbep_line_2>-ordqty_bu = ls_sdcds_0105-p_quantconf * lv_quantitynumerator.
+
+                    IF  ls_vbep_check-vbeln = <fs_xvbep_line_2>-vbeln
+                    AND ls_vbep_check-posnr = <fs_xvbep_line_2>-posnr
+                    AND ls_vbep_check-etenr = <fs_xvbep_line_2>-etenr.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_u.
+                    ELSE.
+                      <fs_xvbep_line_2>-updkz  = lc_updkz_i.
+                    ENDIF.
+
+                    ls_xvbep_n_line_2-lmeng  = ls_productunit-remainder.
+                    ls_xvbep_n_line_2-ordqty_bu = ls_productunit-remainder * lv_quantitynumerator.
+                    ls_xvbep_n_line_2-updkz  = lc_updkz_i.
+                  ENDIF.
+
+                  APPEND INITIAL LINE TO <fs_xvbep_2> ASSIGNING FIELD-SYMBOL(<fs_xvbep_add_2>).
+                  <fs_xvbep_add_2> = ls_xvbep_n_line_2.
+*
+                  DESCRIBE TABLE <fs_xvbep_2> LINES lv_tabix_vbep.
+                  ls_ivbep_n_line-tabix = lv_tabix_vbep.
+*
+                  APPEND INITIAL LINE TO <fs_ivbep_2> ASSIGNING FIELD-SYMBOL(<fs_ivbep_add_2>).
+                  <fs_ivbep_add_2> = ls_ivbep_n_line.
+                  CLEAR: <fs_ivbep_add_2>-selkz.
+
+                ENDLOOP.
+
+              ENDIF.
+
+            ELSE.
+
+              <fs_xvbap_line_2>-abgru   = space.
+              MOVE-CORRESPONDING <fs_xvbap_line_2> TO <fs_vbap_2>.
+              MOVE-CORRESPONDING <fs_xvbap_line_2> TO <fs_yvbap_line_2>.
+
+            ENDIF.
+
+            SORT:
+             <fs_ivbep_2> BY posnr etenr edatu,
+             <fs_xvbep_2> BY posnr etenr edatu,
+             <fs_ivbap_2> BY posnr ,
+             <fs_xvbap_2> BY posnr ,
+             <fs_xvbup_2> BY posnr .
+
+            DELETE ADJACENT DUPLICATES FROM <fs_ivbep_2> COMPARING ALL FIELDS.
+            DELETE ADJACENT DUPLICATES FROM <fs_xvbep_2> COMPARING ALL FIELDS.
+            DELETE ADJACENT DUPLICATES FROM <fs_ivbap_2> COMPARING ALL FIELDS.
+            DELETE ADJACENT DUPLICATES FROM <fs_xvbap_2> COMPARING ALL FIELDS.
+            DELETE ADJACENT DUPLICATES FROM <fs_xvbup_2> COMPARING ALL FIELDS.
+
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
